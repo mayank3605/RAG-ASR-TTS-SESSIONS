@@ -1,13 +1,13 @@
-fastapi
-uvicorn[standard]
-starlette
-chromadb
-transformers
-torch
-requests
-beautifulsoup4
-PyPDF2
-gTTS
-pydub
-SpeechRecognition
+# fastapi
+# uvicorn[standard]
+# starlette
+# chromadb
+# transformers
+# torch
+# requests
+# beautifulsoup4
+# PyPDF2
+# gTTS
+# pydub
+# SpeechRecognition
 

@@ -1,45 +1,39 @@
-# import chromadb
-# from chromadb.utils import embedding_functions
+# backend/db.py
+import os
 
-# PERSIST_DIR = "./chroma_db"
-# COLLECTION_NAME = "docs"
-# EMBED_MODEL = "all-MiniLM-L6-v2"
+try:
+    import chromadb
+    from chromadb.config import Settings
+except Exception as e:
+    raise ImportError("Please install chromadb (`pip install chromadb`) to use this project.") from e
 
-# client = chromadb.PersistentClient(path=PERSIST_DIR)
-# ef = embedding_functions.SentenceTransformerEmbeddingFunction(model_name=EMBED_MODEL)
+CHROMA_COLLECTION_NAME = os.environ.get("CHROMA_COLLECTION_NAME", "documents")
+CHROMA_DB_DIR = os.environ.get("CHROMA_DB_DIR", "./chroma_db")
 
-# try:
-#     collection = client.get_collection(COLLECTION_NAME, embedding_function=ef)
-# except:
-#     collection = client.create_collection(COLLECTION_NAME, embedding_function=ef)
+_client = None
+_collection = None
 
-# def get_collection():
-#     return collection
+def get_client():
+    """Return a persistent Chroma client (auto-saves to disk)."""
+    global _client
+    if _client is None:
+        # Persistent client (no .persist() needed)
+        _client = chromadb.PersistentClient(path=CHROMA_DB_DIR)
+    return _client
 
-import chromadb
-from chromadb.utils import embedding_functions
-
-PERSIST_DIR = "./chroma_db"
-COLLECTION_NAME = "docs"
-EMBED_MODEL = "all-MiniLM-L6-v2"
-
-# Persistent client
-client = chromadb.PersistentClient(path=PERSIST_DIR)
-ef = embedding_functions.SentenceTransformerEmbeddingFunction(model_name=EMBED_MODEL)
-
-# Always ensure collection exists
 def get_collection():
-    try:
-        collection = client.get_collection(COLLECTION_NAME, embedding_function=ef)
-    except:
-        collection = client.create_collection(COLLECTION_NAME, embedding_function=ef)
-    return collection
+    """Create or get the documents collection."""
+    global _collection
+    if _collection is None:
+        client = get_client()
+        _collection = client.get_or_create_collection(CHROMA_COLLECTION_NAME)
+    return _collection
 
-
-# Explicit reset function (for API)
 def reset_collection():
+    """Reset the collection (drop + recreate)."""
+    client = get_client()
     try:
-        client.delete_collection(COLLECTION_NAME)
-    except:
-        pass  # ignore if not exists
-    return client.create_collection(COLLECTION_NAME, embedding_function=ef)
+        client.delete_collection(CHROMA_COLLECTION_NAME)
+    except Exception:
+        pass
+    client.create_collection(CHROMA_COLLECTION_NAME)
